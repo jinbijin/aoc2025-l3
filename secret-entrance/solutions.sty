@@ -1,0 +1,80 @@
+\ProvidesExplPackage{solutions}{2025-12-16}{1.0}{Solutions}
+
+\NewDocumentCommand\RotationPasswordSolution{m}{
+  \__rotation_password_solution:n {#1}
+}
+
+\tl_new:N \g__@direction_tl
+\int_new:N \g__@number_int
+\int_new:N \g__rotation_int
+\int_new:N \g__exact_alignment_count_int
+\int_new:N \g__alignment_count_int
+
+\cs_new:Npn \__rotation_password_solution:n #1 {
+  \int_set:Nn \g__rotation_int { 50 }
+  \int_set:Nn \g__exact_alignment_count_int { 0 }
+  \int_set:Nn \g__alignment_count_int { 0 }
+
+  \__solutions_ior_rotation_map_variable:nNNn { #1 } \g__@direction_tl \g__@number_int {
+    \tl_if_head_eq_charcode:VNTF \g__@direction_tl L
+      {
+        \int_gadd:Nn \g__alignment_count_int { ((50 - \g__rotation_int) + \g__@number_int) / 100 }
+        \int_compare:nNnT \g__rotation_int = { 0 } {
+          \int_gdecr:N \g__alignment_count_int
+        }
+        \int_gsub:Nn \g__rotation_int { \g__@number_int }
+      }
+      {
+        \int_gadd:Nn \g__alignment_count_int { ((\g__rotation_int - 50) + \g__@number_int) / 100 }
+        \int_gadd:Nn \g__rotation_int { \g__@number_int }
+      }
+
+    \int_gadd:Nn \g__rotation_int { (-\g__rotation_int / 100) * 100 }
+    \int_compare:nNnT \g__rotation_int < { 0 }
+      { \int_gadd:Nn \g__rotation_int { 100 } }
+
+    \int_compare:nNnT \g__rotation_int = 0
+      { \int_gincr:N \g__exact_alignment_count_int }
+  }
+
+  Solution~part~1:~
+  \int_use:N \g__exact_alignment_count_int
+  \par
+  Solution~part~2:~
+  \int_use:N \g__alignment_count_int
+}
+
+% ## \__solutions_ior_rotation_map_variable:nNNn `file name` `tl var` `int var` {`code`}
+%
+% For each line in the file with `file name`, stores the parsed direction into `tl var`
+% and the parsed number into `int var`, then applies `code`.
+%
+% ### Scratch variables
+%
+% Stores the file being read
+\ior_new:N \g__@input_file
+% Stores the current line of the file being read
+\tl_new:N \g__@line_tl
+% Stores the regex matches of the current line of the file being read
+\seq_new:N \g__@matches_seq
+% Stores the number contained in the current line of the file being read
+\tl_new:N \g__@number_tl
+%
+\cs_new:Npn \__solutions_ior_rotation_map_variable:nNNn #1 #2 #3 #4
+{
+  \ior_open:Nn \g__@input_file { #1 }
+
+  \ior_str_map_variable:NNn \g__@input_file \g__@line_tl {
+    \regex_extract_once:nVNF { \A(L)(\d+)\Z } \g__@line_tl \g__@matches_seq
+      { \regex_extract_once:nVN { \A(R)(\d+)\Z } \g__@line_tl \g__@matches_seq }
+
+    \seq_pop_left:NN \g__@matches_seq #2
+    \seq_pop_left:NN \g__@matches_seq #2
+    \seq_pop_left:NN \g__@matches_seq \g__@number_tl
+    \int_set:NV #3 \g__@number_tl
+
+    #4
+  }
+
+  \ior_close:N \g__@input_file
+}
